@@ -91,6 +91,7 @@ impl ApfsSandbox {
 
     /// Checks if the path resides on an APFS filesystem.
     pub fn is_apfs_filesystem(path: &Path) -> bool {
+        let _ = path;
         #[cfg(target_os = "macos")]
         {
             use std::ffi::CString;
