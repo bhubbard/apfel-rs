@@ -4,9 +4,9 @@
 // restoring them in-place as the response streams back locally.
 // ============================================================================
 
+use regex::Regex;
 use std::collections::HashMap;
 use std::sync::RwLock;
-use regex::Regex;
 use uuid::Uuid;
 
 /// Secret vault managing placeholder UUIDs and their original sensitive values.

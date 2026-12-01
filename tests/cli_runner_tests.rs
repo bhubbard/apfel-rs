@@ -113,8 +113,7 @@ async fn test_cli_runner_generation_mock_engine() {
     );
 
     // Generation with non-existent file fails with USAGE_ERROR
-    let args_bad_file =
-        CliArgs::parse_from(["apfel", "-f", "/path/to/invalid/file.txt", "prompt"]);
+    let args_bad_file = CliArgs::parse_from(["apfel", "-f", "/path/to/invalid/file.txt", "prompt"]);
     assert_eq!(
         run_cli_with_engine(args_bad_file, mock.clone()).await,
         ApfelExitCodes::USAGE_ERROR
@@ -284,8 +283,7 @@ async fn test_cli_runner_code_flag_rejections() {
     );
 
     // --code --schema conflict
-    let args_schema =
-        CliArgs::parse_from(["apfel", "--code", "--schema", "schema.json", "Prompt"]);
+    let args_schema = CliArgs::parse_from(["apfel", "--code", "--schema", "schema.json", "Prompt"]);
     assert_eq!(
         run_cli_with_engine(args_schema, mock.clone()).await,
         ApfelExitCodes::USAGE_ERROR

@@ -9,7 +9,8 @@ use std::sync::{Arc, LazyLock, RwLock};
 use std::time::Instant;
 
 /// Global singleton metrics registry for apfel-rs.
-static GLOBAL_METRICS: LazyLock<Arc<ApfelMetrics>> = LazyLock::new(|| Arc::new(ApfelMetrics::new()));
+static GLOBAL_METRICS: LazyLock<Arc<ApfelMetrics>> =
+    LazyLock::new(|| Arc::new(ApfelMetrics::new()));
 
 /// Fixed bucket definitions for Prometheus histograms.
 pub const TTFT_BUCKETS: &[f64] = &[0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1.0, 2.5, 5.0];
@@ -59,10 +60,16 @@ impl AtomicHistogram {
 
         for (i, &le) in self.buckets.iter().enumerate() {
             let count = self.bucket_counts[i].load(Ordering::Relaxed);
-            out.push_str(&format!("{}_bucket{{le=\"{}\"}} {}\n", metric_name, le, count));
+            out.push_str(&format!(
+                "{}_bucket{{le=\"{}\"}} {}\n",
+                metric_name, le, count
+            ));
         }
         let total_count = self.count.load(Ordering::Relaxed);
-        out.push_str(&format!("{}_bucket{{le=\"+Inf\"}} {}\n", metric_name, total_count));
+        out.push_str(&format!(
+            "{}_bucket{{le=\"+Inf\"}} {}\n",
+            metric_name, total_count
+        ));
         let sum_secs = (self.sum.load(Ordering::Relaxed) as f64) / 1_000_000.0;
         out.push_str(&format!("{}_sum {:.6}\n", metric_name, sum_secs));
         out.push_str(&format!("{}_count {}\n\n", metric_name, total_count));
@@ -326,7 +333,10 @@ impl ApfelMetrics {
         };
         out.push_str("# HELP apfel_system_thermal_pressure System thermal pressure level (0=Nominal, 1=Fair, 2=Serious, 3=Critical)\n");
         out.push_str("# TYPE apfel_system_thermal_pressure gauge\n");
-        out.push_str(&format!("apfel_system_thermal_pressure {}\n\n", thermal_val));
+        out.push_str(&format!(
+            "apfel_system_thermal_pressure {}\n\n",
+            thermal_val
+        ));
 
         self.time_to_first_token.render(
             "apfel_time_to_first_token_seconds",

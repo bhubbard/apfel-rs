@@ -4,9 +4,9 @@
 // trigger immediate on-device micro-agent self-healing patches.
 // ============================================================================
 
+use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
 use std::process::Output;
-use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
 #[derive(Error, Debug)]
@@ -71,7 +71,10 @@ impl TrappedFault {
 
         // 3. Check for Rust/Go panics
         if text.contains("thread '") && text.contains("' panicked at") {
-            let line = text.lines().find(|l| l.contains("panicked at")).unwrap_or("");
+            let line = text
+                .lines()
+                .find(|l| l.contains("panicked at"))
+                .unwrap_or("");
             return Ok(Self {
                 category: FaultCategory::PanicBacktrace,
                 primary_message: line.trim().to_string(),
@@ -225,7 +228,8 @@ error[E0382]: use of moved value: `msg`
 
     #[test]
     fn test_parse_typescript_diagnostic() {
-        let stderr = "src/index.ts(15,3): error TS2322: Type 'string' is not assignable to type 'number'.";
+        let stderr =
+            "src/index.ts(15,3): error TS2322: Type 'string' is not assignable to type 'number'.";
         let fault = TrappedFault::parse_diagnostic(stderr, 1).unwrap();
         match &fault.category {
             FaultCategory::TypeScriptError { code } => assert_eq!(code, "TS2322"),

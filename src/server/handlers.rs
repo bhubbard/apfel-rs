@@ -243,7 +243,10 @@ pub(crate) async fn metrics_handler() -> impl IntoResponse {
     (
         StatusCode::OK,
         [
-            (header::CONTENT_TYPE, "text/plain; version=0.0.4; charset=utf-8"),
+            (
+                header::CONTENT_TYPE,
+                "text/plain; version=0.0.4; charset=utf-8",
+            ),
             (header::CACHE_CONTROL, "no-cache, no-store, must-revalidate"),
         ],
         metrics_text,
@@ -577,9 +580,21 @@ pub(crate) async fn chat_completions_handler(
         };
 
         let duration = active_guard.elapsed().as_secs_f64();
-        let tps = if duration > 0.0 { (completion_tokens as f64) / duration } else { 0.0 };
-        crate::core::metrics::ApfelMetrics::global().record_tokens(prompt_tokens, completion_tokens, tps);
-        crate::core::metrics::ApfelMetrics::global().record_request("/v1/chat/completions", 200, duration);
+        let tps = if duration > 0.0 {
+            (completion_tokens as f64) / duration
+        } else {
+            0.0
+        };
+        crate::core::metrics::ApfelMetrics::global().record_tokens(
+            prompt_tokens,
+            completion_tokens,
+            tps,
+        );
+        crate::core::metrics::ApfelMetrics::global().record_request(
+            "/v1/chat/completions",
+            200,
+            duration,
+        );
 
         Json(resp).into_response()
     }
@@ -704,7 +719,11 @@ pub(crate) async fn responses_handler(
     };
 
     let duration = active_guard.elapsed().as_secs_f64();
-    let tps = if duration > 0.0 { (output_tokens as f64) / duration } else { 0.0 };
+    let tps = if duration > 0.0 {
+        (output_tokens as f64) / duration
+    } else {
+        0.0
+    };
     crate::core::metrics::ApfelMetrics::global().record_tokens(input_tokens, output_tokens, tps);
     crate::core::metrics::ApfelMetrics::global().record_request("/v1/responses", 200, duration);
 

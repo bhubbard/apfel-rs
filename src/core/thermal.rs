@@ -4,8 +4,8 @@
 // Apple Neural Engine (ANE) low-power vs. Metal GPU high-throughput execution.
 // ============================================================================
 
-use std::process::Command;
 use serde::{Deserialize, Serialize};
+use std::process::Command;
 use tracing::debug;
 
 /// Power source state.
@@ -109,9 +109,13 @@ impl PowerThermalMonitor {
     pub fn resolve_profile(power: &PowerSource, thermal: &ThermalState) -> ComputeProfile {
         match (power, thermal) {
             // Serious or critical thermal throttling -> immediate EcoPowerSaver to cool down
-            (_, ThermalState::Serious) | (_, ThermalState::Critical) => ComputeProfile::EcoPowerSaver,
+            (_, ThermalState::Serious) | (_, ThermalState::Critical) => {
+                ComputeProfile::EcoPowerSaver
+            }
             // Low battery -> EcoPowerSaver to maximize battery life
-            (PowerSource::Battery { percent }, _) if *percent <= 30 => ComputeProfile::EcoPowerSaver,
+            (PowerSource::Battery { percent }, _) if *percent <= 30 => {
+                ComputeProfile::EcoPowerSaver
+            }
             // Battery power -> Balanced
             (PowerSource::Battery { .. }, _) => ComputeProfile::Balanced,
             // AC power and cool -> Full Performance
@@ -125,7 +129,12 @@ impl PowerThermalMonitor {
         let power = Self::current_power_source();
         let thermal = Self::current_thermal_state();
         let profile = Self::resolve_profile(&power, &thermal);
-        debug!(?power, ?thermal, ?profile, "Resolved adaptive compute profile");
+        debug!(
+            ?power,
+            ?thermal,
+            ?profile,
+            "Resolved adaptive compute profile"
+        );
         profile
     }
 }
@@ -149,6 +158,9 @@ mod tests {
         let thermal = PowerThermalMonitor::current_thermal_state();
         let profile = PowerThermalMonitor::resolve_optimal_profile();
         assert!(profile.worker_threads() >= 2);
-        println!("Probed: power={:?}, thermal={:?}, profile={:?}", power, thermal, profile);
+        println!(
+            "Probed: power={:?}, thermal={:?}, profile={:?}",
+            power, thermal, profile
+        );
     }
 }

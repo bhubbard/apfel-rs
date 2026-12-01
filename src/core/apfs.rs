@@ -40,10 +40,13 @@ impl ApfsSandbox {
         // otherwise fall back to system temp directory.
         let backup_path = if let Some(parent) = workspace.parent() {
             let candidate = parent.join(format!(".apfel_cow_backup_{}", snap_id));
-            if Self::is_same_filesystem(&workspace, parent) && std::fs::create_dir_all(&candidate).is_ok() {
+            if Self::is_same_filesystem(&workspace, parent)
+                && std::fs::create_dir_all(&candidate).is_ok()
+            {
                 candidate
             } else {
-                let temp_candidate = std::env::temp_dir().join(format!("apfel_cow_backup_{}", snap_id));
+                let temp_candidate =
+                    std::env::temp_dir().join(format!("apfel_cow_backup_{}", snap_id));
                 std::fs::create_dir_all(&temp_candidate)?;
                 temp_candidate
             }
@@ -128,7 +131,9 @@ impl ApfsSandbox {
             Some(b) => b.clone(),
             None => {
                 self.is_committed = true;
-                return Err(ApfsError::SnapshotRollbackFailed("No viable restore backup found".to_string()));
+                return Err(ApfsError::SnapshotRollbackFailed(
+                    "No viable restore backup found".to_string(),
+                ));
             }
         };
 
@@ -136,20 +141,32 @@ impl ApfsSandbox {
 
         // Step 1: Stage restoration in sibling directory
         let parent = self.workspace_dir.parent().unwrap_or(&self.workspace_dir);
-        let staging_dir = parent.join(format!(".apfel_restore_stage_{}", uuid::Uuid::new_v4().simple()));
-        let old_dir = parent.join(format!(".apfel_restore_old_{}", uuid::Uuid::new_v4().simple()));
+        let staging_dir = parent.join(format!(
+            ".apfel_restore_stage_{}",
+            uuid::Uuid::new_v4().simple()
+        ));
+        let old_dir = parent.join(format!(
+            ".apfel_restore_old_{}",
+            uuid::Uuid::new_v4().simple()
+        ));
 
         let mut swap_succeeded = false;
         if let Err(e) = Self::copy_dir_recursive(&backup, &staging_dir) {
             let _ = std::fs::remove_dir_all(&staging_dir);
-            return Err(ApfsError::SnapshotRollbackFailed(format!("Failed to stage rollback: {}", e)));
+            return Err(ApfsError::SnapshotRollbackFailed(format!(
+                "Failed to stage rollback: {}",
+                e
+            )));
         }
 
         // Step 2: Verify staged integrity against backup
-        let (src_count, src_bytes) = Self::count_files_and_bytes(&backup)
-            .map_err(|e| ApfsError::SnapshotRollbackFailed(format!("Integrity check source error: {}", e)))?;
-        let (staged_count, staged_bytes) = Self::count_files_and_bytes(&staging_dir)
-            .map_err(|e| ApfsError::SnapshotRollbackFailed(format!("Integrity check staged error: {}", e)))?;
+        let (src_count, src_bytes) = Self::count_files_and_bytes(&backup).map_err(|e| {
+            ApfsError::SnapshotRollbackFailed(format!("Integrity check source error: {}", e))
+        })?;
+        let (staged_count, staged_bytes) =
+            Self::count_files_and_bytes(&staging_dir).map_err(|e| {
+                ApfsError::SnapshotRollbackFailed(format!("Integrity check staged error: {}", e))
+            })?;
 
         if src_count != staged_count || src_bytes != staged_bytes {
             let _ = std::fs::remove_dir_all(&staging_dir);
@@ -349,14 +366,20 @@ mod tests {
             let mut sandbox = ApfsSandbox::begin(temp_dir.path()).unwrap();
             // Mutate file inside sandbox
             std::fs::write(&file_path, "fn corrupted_mutation() {}").unwrap();
-            assert_eq!(std::fs::read_to_string(&file_path).unwrap(), "fn corrupted_mutation() {}");
+            assert_eq!(
+                std::fs::read_to_string(&file_path).unwrap(),
+                "fn corrupted_mutation() {}"
+            );
 
             // Explicit rollback
             sandbox.rollback().unwrap();
         }
 
         // Must be restored to original state
-        assert_eq!(std::fs::read_to_string(&file_path).unwrap(), "fn original() {}");
+        assert_eq!(
+            std::fs::read_to_string(&file_path).unwrap(),
+            "fn original() {}"
+        );
     }
 
     #[test]
@@ -372,7 +395,10 @@ mod tests {
         }
 
         // Must keep new state
-        assert_eq!(std::fs::read_to_string(&file_path).unwrap(), "fn successful_refactor() {}");
+        assert_eq!(
+            std::fs::read_to_string(&file_path).unwrap(),
+            "fn successful_refactor() {}"
+        );
     }
 
     #[test]
@@ -394,9 +420,18 @@ mod tests {
             sandbox.rollback().unwrap();
         }
 
-        assert_eq!(std::fs::read_to_string(&orig_file).unwrap(), "original content");
-        assert!(!untracked_new_file.exists(), "New file must be pruned after rollback");
-        assert!(!untracked_new_dir.exists(), "New directory must be pruned after rollback");
+        assert_eq!(
+            std::fs::read_to_string(&orig_file).unwrap(),
+            "original content"
+        );
+        assert!(
+            !untracked_new_file.exists(),
+            "New file must be pruned after rollback"
+        );
+        assert!(
+            !untracked_new_dir.exists(),
+            "New directory must be pruned after rollback"
+        );
     }
 
     #[cfg(unix)]
@@ -415,9 +450,16 @@ mod tests {
             sandbox.rollback().unwrap();
         }
 
-        assert_eq!(std::fs::read_to_string(&target_file).unwrap(), "target data");
+        assert_eq!(
+            std::fs::read_to_string(&target_file).unwrap(),
+            "target data"
+        );
         // Verify link_file is still a symlink and points to target_file
-        assert!(link_file.symlink_metadata().unwrap().file_type().is_symlink());
+        assert!(link_file
+            .symlink_metadata()
+            .unwrap()
+            .file_type()
+            .is_symlink());
         assert_eq!(std::fs::read_link(&link_file).unwrap(), target_file);
     }
 }

@@ -99,10 +99,14 @@ fn test_breakthrough_2_fault_trap_typescript() {
 
 #[test]
 fn test_breakthrough_3_apple_silicon_shm_zero_copy() {
-    let shm_name = format!("/apfel_test_{}", &uuid::Uuid::new_v4().simple().to_string()[..8]);
+    let shm_name = format!(
+        "/apfel_test_{}",
+        &uuid::Uuid::new_v4().simple().to_string()[..8]
+    );
     let writer = ShmBuffer::create(&shm_name, 4096).unwrap();
 
-    let payload = b"{\"model\": \"apple-foundationmodel\", \"query\": \"explain zero-copy memory\"}";
+    let payload =
+        b"{\"model\": \"apple-foundationmodel\", \"query\": \"explain zero-copy memory\"}";
     let seq = writer.write_payload(payload).unwrap();
     assert_eq!(seq, 1);
     assert_eq!(writer.sequence(), 1);
@@ -184,5 +188,8 @@ fn test_breakthrough_6_thermal_and_battery_adaptive_scheduling() {
     let live_thermal = PowerThermalMonitor::current_thermal_state();
     let optimal = PowerThermalMonitor::resolve_optimal_profile();
     assert!(optimal.context_token_ceiling() >= 2048);
-    println!("Live Power: {:?}, Thermal: {:?} -> Profile: {:?}", live_power, live_thermal, optimal);
+    println!(
+        "Live Power: {:?}, Thermal: {:?} -> Profile: {:?}",
+        live_power, live_thermal, optimal
+    );
 }

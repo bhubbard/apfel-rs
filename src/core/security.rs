@@ -53,10 +53,7 @@ impl OriginValidator {
         // Port variant: origin starts with pattern + ":" (e.g. http://localhost:3000)
         // Must NOT match http://localhost.evil.com!
         let prefix = format!("{}:", pattern);
-        if origin.starts_with(&prefix) {
-            return true;
-        }
-        false
+        origin.starts_with(&prefix)
     }
 
     pub fn is_valid_token(provided: Option<&str>, expected: Option<&str>) -> bool {

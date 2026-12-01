@@ -15,32 +15,71 @@ fn test_prometheus_metrics_registry_unit() {
     let metrics = ApfelMetrics::new();
 
     // 1. Initial state
-    assert_eq!(metrics.prompt_tokens_total.load(std::sync::atomic::Ordering::Relaxed), 0);
-    assert_eq!(metrics.generated_tokens_total.load(std::sync::atomic::Ordering::Relaxed), 0);
-    assert_eq!(metrics.errors_total.load(std::sync::atomic::Ordering::Relaxed), 0);
-    assert_eq!(metrics.active_requests.load(std::sync::atomic::Ordering::Relaxed), 0);
-    assert_eq!(metrics.active_streaming_connections.load(std::sync::atomic::Ordering::Relaxed), 0);
+    assert_eq!(
+        metrics
+            .prompt_tokens_total
+            .load(std::sync::atomic::Ordering::Relaxed),
+        0
+    );
+    assert_eq!(
+        metrics
+            .generated_tokens_total
+            .load(std::sync::atomic::Ordering::Relaxed),
+        0
+    );
+    assert_eq!(
+        metrics
+            .errors_total
+            .load(std::sync::atomic::Ordering::Relaxed),
+        0
+    );
+    assert_eq!(
+        metrics
+            .active_requests
+            .load(std::sync::atomic::Ordering::Relaxed),
+        0
+    );
+    assert_eq!(
+        metrics
+            .active_streaming_connections
+            .load(std::sync::atomic::Ordering::Relaxed),
+        0
+    );
 
     // 2. Active request RAII guard
     let metrics_arc = Arc::new(metrics);
     {
         let guard = metrics_arc.start_request();
-        assert_eq!(metrics_arc.active_requests.load(std::sync::atomic::Ordering::Relaxed), 1);
+        assert_eq!(
+            metrics_arc
+                .active_requests
+                .load(std::sync::atomic::Ordering::Relaxed),
+            1
+        );
         std::thread::sleep(Duration::from_millis(5));
         assert!(guard.elapsed() >= Duration::from_millis(4));
     }
-    assert_eq!(metrics_arc.active_requests.load(std::sync::atomic::Ordering::Relaxed), 0);
+    assert_eq!(
+        metrics_arc
+            .active_requests
+            .load(std::sync::atomic::Ordering::Relaxed),
+        0
+    );
 
     // 3. Active streaming RAII guard
     {
         let _stream_guard = metrics_arc.start_streaming();
         assert_eq!(
-            metrics_arc.active_streaming_connections.load(std::sync::atomic::Ordering::Relaxed),
+            metrics_arc
+                .active_streaming_connections
+                .load(std::sync::atomic::Ordering::Relaxed),
             1
         );
     }
     assert_eq!(
-        metrics_arc.active_streaming_connections.load(std::sync::atomic::Ordering::Relaxed),
+        metrics_arc
+            .active_streaming_connections
+            .load(std::sync::atomic::Ordering::Relaxed),
         0
     );
 
@@ -50,7 +89,12 @@ fn test_prometheus_metrics_registry_unit() {
     metrics_arc.record_request("/v1/chat/completions", 400, 0.010);
     metrics_arc.record_request("/v1/responses", 200, 0.120);
 
-    assert_eq!(metrics_arc.errors_total.load(std::sync::atomic::Ordering::Relaxed), 1);
+    assert_eq!(
+        metrics_arc
+            .errors_total
+            .load(std::sync::atomic::Ordering::Relaxed),
+        1
+    );
 
     // 5. Record TTFT and tokens
     metrics_arc.record_ttft(0.024);
@@ -58,17 +102,39 @@ fn test_prometheus_metrics_registry_unit() {
     metrics_arc.record_cache_hit();
     metrics_arc.record_cache_miss();
 
-    assert_eq!(metrics_arc.prompt_tokens_total.load(std::sync::atomic::Ordering::Relaxed), 128);
-    assert_eq!(metrics_arc.generated_tokens_total.load(std::sync::atomic::Ordering::Relaxed), 64);
-    assert_eq!(metrics_arc.cache_hits_total.load(std::sync::atomic::Ordering::Relaxed), 1);
-    assert_eq!(metrics_arc.cache_misses_total.load(std::sync::atomic::Ordering::Relaxed), 1);
+    assert_eq!(
+        metrics_arc
+            .prompt_tokens_total
+            .load(std::sync::atomic::Ordering::Relaxed),
+        128
+    );
+    assert_eq!(
+        metrics_arc
+            .generated_tokens_total
+            .load(std::sync::atomic::Ordering::Relaxed),
+        64
+    );
+    assert_eq!(
+        metrics_arc
+            .cache_hits_total
+            .load(std::sync::atomic::Ordering::Relaxed),
+        1
+    );
+    assert_eq!(
+        metrics_arc
+            .cache_misses_total
+            .load(std::sync::atomic::Ordering::Relaxed),
+        1
+    );
 
     // 6. Prometheus text exposition format validation
     let rendered = metrics_arc.render_prometheus();
     assert!(rendered.contains("# HELP apfel_requests_total"));
     assert!(rendered.contains("# TYPE apfel_requests_total counter"));
-    assert!(rendered.contains("apfel_requests_total{endpoint=\"/v1/chat/completions\",status=\"200\"} 2"));
-    assert!(rendered.contains("apfel_requests_total{endpoint=\"/v1/chat/completions\",status=\"400\"} 1"));
+    assert!(rendered
+        .contains("apfel_requests_total{endpoint=\"/v1/chat/completions\",status=\"200\"} 2"));
+    assert!(rendered
+        .contains("apfel_requests_total{endpoint=\"/v1/chat/completions\",status=\"400\"} 1"));
     assert!(rendered.contains("apfel_requests_total{endpoint=\"/v1/responses\",status=\"200\"} 1"));
 
     assert!(rendered.contains("# HELP apfel_time_to_first_token_seconds"));
@@ -92,7 +158,10 @@ async fn test_server_metrics_endpoint_integration() {
     let port = 9187;
     let host = "127.0.0.1";
     let token = None;
-    let allowed_origins = vec!["http://127.0.0.1".to_string(), "http://localhost".to_string()];
+    let allowed_origins = vec![
+        "http://127.0.0.1".to_string(),
+        "http://localhost".to_string(),
+    ];
 
     // Run server in background
     let engine_clone = mock.clone();
@@ -122,7 +191,13 @@ async fn test_server_metrics_endpoint_integration() {
         .await
         .expect("metrics request failed");
     assert_eq!(res.status(), 200);
-    assert!(res.headers().get("content-type").unwrap().to_str().unwrap().contains("text/plain"));
+    assert!(res
+        .headers()
+        .get("content-type")
+        .unwrap()
+        .to_str()
+        .unwrap()
+        .contains("text/plain"));
     let body = res.text().await.unwrap();
     assert!(body.contains("apfel_requests_total"));
     assert!(body.contains("apfel_active_requests 0"));
@@ -183,15 +258,19 @@ async fn test_server_metrics_endpoint_integration() {
     assert_eq!(res.status(), 200);
     let updated_metrics = res.text().await.unwrap();
 
-    assert!(updated_metrics.contains("apfel_requests_total{endpoint=\"/v1/chat/completions\",status=\"200\"}"));
-    assert!(updated_metrics.contains("apfel_requests_total{endpoint=\"/v1/embeddings\",status=\"200\"}"));
+    assert!(updated_metrics
+        .contains("apfel_requests_total{endpoint=\"/v1/chat/completions\",status=\"200\"}"));
+    assert!(updated_metrics
+        .contains("apfel_requests_total{endpoint=\"/v1/embeddings\",status=\"200\"}"));
     assert!(updated_metrics.contains("apfel_prompt_tokens_total"));
     assert!(updated_metrics.contains("apfel_generated_tokens_total"));
 }
 
 #[tokio::test]
 async fn test_cli_trace_hud_execution() {
-    let mock = Arc::new(MockEngine::with_response("This is a traced test generation output."));
+    let mock = Arc::new(MockEngine::with_response(
+        "This is a traced test generation output.",
+    ));
 
     let args = CliArgs {
         prompt: Some("Explain quantum computing".to_string()),
@@ -261,7 +340,11 @@ fn test_metrics_concurrency_stress() {
             for i in 0..500 {
                 let _req_guard = m.start_request();
                 let _stream_guard = m.start_streaming();
-                m.record_request("/v1/chat/completions", if i % 20 == 0 { 500 } else { 200 }, 0.025);
+                m.record_request(
+                    "/v1/chat/completions",
+                    if i % 20 == 0 { 500 } else { 200 },
+                    0.025,
+                );
                 m.record_ttft(0.015);
                 m.record_tokens(10, 20, 40.0);
                 if i % 2 == 0 {
@@ -277,13 +360,48 @@ fn test_metrics_concurrency_stress() {
         h.join().unwrap();
     }
 
-    assert_eq!(metrics.active_requests.load(std::sync::atomic::Ordering::Relaxed), 0);
-    assert_eq!(metrics.active_streaming_connections.load(std::sync::atomic::Ordering::Relaxed), 0);
-    assert_eq!(metrics.prompt_tokens_total.load(std::sync::atomic::Ordering::Relaxed), 8 * 500 * 10);
-    assert_eq!(metrics.generated_tokens_total.load(std::sync::atomic::Ordering::Relaxed), 8 * 500 * 20);
-    assert_eq!(metrics.cache_hits_total.load(std::sync::atomic::Ordering::Relaxed), 8 * 250);
-    assert_eq!(metrics.cache_misses_total.load(std::sync::atomic::Ordering::Relaxed), 8 * 250);
-    assert_eq!(metrics.errors_total.load(std::sync::atomic::Ordering::Relaxed), 8 * 25);
+    assert_eq!(
+        metrics
+            .active_requests
+            .load(std::sync::atomic::Ordering::Relaxed),
+        0
+    );
+    assert_eq!(
+        metrics
+            .active_streaming_connections
+            .load(std::sync::atomic::Ordering::Relaxed),
+        0
+    );
+    assert_eq!(
+        metrics
+            .prompt_tokens_total
+            .load(std::sync::atomic::Ordering::Relaxed),
+        8 * 500 * 10
+    );
+    assert_eq!(
+        metrics
+            .generated_tokens_total
+            .load(std::sync::atomic::Ordering::Relaxed),
+        8 * 500 * 20
+    );
+    assert_eq!(
+        metrics
+            .cache_hits_total
+            .load(std::sync::atomic::Ordering::Relaxed),
+        8 * 250
+    );
+    assert_eq!(
+        metrics
+            .cache_misses_total
+            .load(std::sync::atomic::Ordering::Relaxed),
+        8 * 250
+    );
+    assert_eq!(
+        metrics
+            .errors_total
+            .load(std::sync::atomic::Ordering::Relaxed),
+        8 * 25
+    );
 
     let rendered = metrics.render_prometheus();
     assert!(rendered.contains("apfel_prompt_tokens_total 40000"));

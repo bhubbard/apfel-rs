@@ -36,7 +36,11 @@ pub async fn run_cli_with_engine(args: CliArgs, engine: Arc<dyn BackendEngine>) 
         match crate::core::apfs::ApfsSandbox::begin(".") {
             Ok(sb) => Some(sb),
             Err(e) => {
-                eprintln!("{}: Failed to initialize APFS sandbox: {}", "Error".red().bold(), e);
+                eprintln!(
+                    "{}: Failed to initialize APFS sandbox: {}",
+                    "Error".red().bold(),
+                    e
+                );
                 return ApfelExitCodes::RUNTIME_ERROR;
             }
         }
@@ -701,7 +705,9 @@ fn print_trace_hud(
         crate::core::thermal::ThermalState::Nominal => "Nominal (Optimal)".green(),
         crate::core::thermal::ThermalState::Fair => "Fair (Minor Throttle)".yellow(),
         crate::core::thermal::ThermalState::Serious => "Serious (Thermal Throttled)".red(),
-        crate::core::thermal::ThermalState::Critical => "Critical (Emergency Low Power)".red().bold(),
+        crate::core::thermal::ThermalState::Critical => {
+            "Critical (Emergency Low Power)".red().bold()
+        }
     };
 
     let total_tokens = prompt_tokens + completion_tokens;
@@ -723,15 +729,55 @@ fn print_trace_hud(
     let filled = ((tok_per_sec / 60.0).clamp(0.0, 1.0) * meter_slots as f64).round() as usize;
     let bar: String = "█".repeat(filled) + &"░".repeat(meter_slots - filled);
 
-    eprintln!("\n{}", "╭── apfel Performance Trace & Latency HUD ─────────────────────────────╮".bold().cyan());
-    eprintln!("│ {:<28} {:>39} │", "Time to First Token (TTFT):", ttft_str.bold());
-    eprintln!("│ {:<28} {:>39} │", "Total Latency:", format!("{:.2?}", total_time).bold());
-    eprintln!("│ {:<28} {:>39} │", "Generation Throughput:", format!("[{}] {:.1} tok/s", bar, tok_per_sec).bold().green());
-    eprintln!("│ {:<28} {:>39} │", "Token Allocation:", format!("{} in + {} out = {} ({:.1}%)", prompt_tokens, completion_tokens, total_tokens, context_pct));
-    eprintln!("│ {:<28} {:>39} │", "Process Resident RSS:", format!("{:.2} MB ({})", rss_mb, rss_delta_str));
-    eprintln!("│ {:<28} {:>39} │", "Thread QoS Scheduling:", "QOS_CLASS_USER_INTERACTIVE".magenta());
-    eprintln!("│ {:<28} {:>39} │", "Thermal State:", format!("{}", thermal_str));
-    eprintln!("│ {:<28} {:>39} │", "Finish Reason:", finish_reason.yellow());
+    eprintln!(
+        "\n{}",
+        "╭── apfel Performance Trace & Latency HUD ─────────────────────────────╮"
+            .bold()
+            .cyan()
+    );
+    eprintln!(
+        "│ {:<28} {:>39} │",
+        "Time to First Token (TTFT):",
+        ttft_str.bold()
+    );
+    eprintln!(
+        "│ {:<28} {:>39} │",
+        "Total Latency:",
+        format!("{:.2?}", total_time).bold()
+    );
+    eprintln!(
+        "│ {:<28} {:>39} │",
+        "Generation Throughput:",
+        format!("[{}] {:.1} tok/s", bar, tok_per_sec).bold().green()
+    );
+    eprintln!(
+        "│ {:<28} {:>39} │",
+        "Token Allocation:",
+        format!(
+            "{} in + {} out = {} ({:.1}%)",
+            prompt_tokens, completion_tokens, total_tokens, context_pct
+        )
+    );
+    eprintln!(
+        "│ {:<28} {:>39} │",
+        "Process Resident RSS:",
+        format!("{:.2} MB ({})", rss_mb, rss_delta_str)
+    );
+    eprintln!(
+        "│ {:<28} {:>39} │",
+        "Thread QoS Scheduling:",
+        "QOS_CLASS_USER_INTERACTIVE".magenta()
+    );
+    eprintln!(
+        "│ {:<28} {:>39} │",
+        "Thermal State:",
+        format!("{}", thermal_str)
+    );
+    eprintln!(
+        "│ {:<28} {:>39} │",
+        "Finish Reason:",
+        finish_reason.yellow()
+    );
     eprintln!("╰─────────────────────────────────────────────────────────────────────────╯");
 }
 
@@ -953,7 +999,11 @@ async fn run_generation(args: CliArgs, engine: Arc<dyn BackendEngine>) -> i32 {
         let g = crate::core::guard::ApfelGuard::new();
         let (scrubbed, count) = g.sanitize(&prompt_text);
         if count > 0 && !args.quiet {
-            eprintln!("{}: Scrubbed {} sensitive tokens/PII from input stream", "Apfel Guard".green().bold(), count);
+            eprintln!(
+                "{}: Scrubbed {} sensitive tokens/PII from input stream",
+                "Apfel Guard".green().bold(),
+                count
+            );
         }
         (scrubbed, Some(g))
     } else {
@@ -1308,14 +1358,24 @@ async fn run_shm_server_mode(shm_name: &str, engine: Arc<dyn BackendEngine>) -> 
     let req_shm = match crate::core::shm::ShmBuffer::create(&req_shm_name, 64 * 1024) {
         Ok(b) => b,
         Err(e) => {
-            eprintln!("{}: Failed to initialize request shared memory buffer '{}': {}", "SHM Error".red().bold(), req_shm_name, e);
+            eprintln!(
+                "{}: Failed to initialize request shared memory buffer '{}': {}",
+                "SHM Error".red().bold(),
+                req_shm_name,
+                e
+            );
             return ApfelExitCodes::RUNTIME_ERROR;
         }
     };
     let res_shm = match crate::core::shm::ShmBuffer::create(&res_shm_name, 64 * 1024) {
         Ok(b) => b,
         Err(e) => {
-            eprintln!("{}: Failed to initialize response shared memory buffer '{}': {}", "SHM Error".red().bold(), res_shm_name, e);
+            eprintln!(
+                "{}: Failed to initialize response shared memory buffer '{}': {}",
+                "SHM Error".red().bold(),
+                res_shm_name,
+                e
+            );
             return ApfelExitCodes::RUNTIME_ERROR;
         }
     };
@@ -1369,14 +1429,27 @@ async fn run_shm_server_mode(shm_name: &str, engine: Arc<dyn BackendEngine>) -> 
 }
 
 async fn run_shadow_compiler_mode(cmd: &str, engine: Arc<dyn BackendEngine>) -> i32 {
-    println!("{}", format!("Starting speculative shadow compiler: {}", cmd).cyan().bold());
+    println!(
+        "{}",
+        format!("Starting speculative shadow compiler: {}", cmd)
+            .cyan()
+            .bold()
+    );
     let shadow = crate::core::shadow_compiler::ShadowCompiler::new();
-    match shadow.execute_and_shadow_with_engine(cmd, None, Some(engine)).await {
+    match shadow
+        .execute_and_shadow_with_engine(cmd, None, Some(engine))
+        .await
+    {
         Ok(exit_code) => {
             let faults = shadow.get_faults().await;
             let fixes = shadow.get_fixes().await;
             if faults.is_empty() && exit_code == 0 {
-                println!("{}", "Compilation completed cleanly with zero diagnostics.".green().bold());
+                println!(
+                    "{}",
+                    "Compilation completed cleanly with zero diagnostics."
+                        .green()
+                        .bold()
+                );
                 ApfelExitCodes::SUCCESS
             } else {
                 println!(
@@ -1387,9 +1460,18 @@ async fn run_shadow_compiler_mode(cmd: &str, engine: Arc<dyn BackendEngine>) -> 
                 );
                 for fix in &fixes {
                     println!("\n----------------------------------------");
-                    println!("{}: {:?}", "Fault Category".red().bold(), fix.fault.category);
+                    println!(
+                        "{}: {:?}",
+                        "Fault Category".red().bold(),
+                        fix.fault.category
+                    );
                     if let Some(target) = &fix.fault.target_file {
-                        println!("Target: {}:{}:{}", target.display(), fix.fault.line_number.unwrap_or(0), fix.fault.column_number.unwrap_or(0));
+                        println!(
+                            "Target: {}:{}:{}",
+                            target.display(),
+                            fix.fault.line_number.unwrap_or(0),
+                            fix.fault.column_number.unwrap_or(0)
+                        );
                     }
                     if let Some(patch) = &fix.candidate_patch {
                         println!("{}", "Speculative Fix Proposal:".green().bold());
@@ -1411,15 +1493,20 @@ async fn run_shadow_compiler_mode(cmd: &str, engine: Arc<dyn BackendEngine>) -> 
 }
 
 async fn run_fault_trap_mode(cmd: &str, engine: Arc<dyn BackendEngine>) -> i32 {
-    println!("{}", format!("Executing under kernel/process fault trap: {}", cmd).cyan().bold());
-    let output = match std::process::Command::new("sh")
-        .arg("-c")
-        .arg(cmd)
-        .output()
-    {
+    println!(
+        "{}",
+        format!("Executing under kernel/process fault trap: {}", cmd)
+            .cyan()
+            .bold()
+    );
+    let output = match std::process::Command::new("sh").arg("-c").arg(cmd).output() {
         Ok(out) => out,
         Err(e) => {
-            eprintln!("{}: Failed to spawn command: {}", "Fault Trap Error".red().bold(), e);
+            eprintln!(
+                "{}: Failed to spawn command: {}",
+                "Fault Trap Error".red().bold(),
+                e
+            );
             return ApfelExitCodes::RUNTIME_ERROR;
         }
     };
@@ -1432,7 +1519,12 @@ async fn run_fault_trap_mode(cmd: &str, engine: Arc<dyn BackendEngine>) -> i32 {
         return ApfelExitCodes::SUCCESS;
     }
 
-    println!("{}", format!("Trapped non-zero exit code ({})", exit_code).red().bold());
+    println!(
+        "{}",
+        format!("Trapped non-zero exit code ({})", exit_code)
+            .red()
+            .bold()
+    );
     let fault = match crate::core::fault_trap::TrappedFault::from_output(&output) {
         Ok(f) => f,
         Err(e) => {
@@ -1442,7 +1534,12 @@ async fn run_fault_trap_mode(cmd: &str, engine: Arc<dyn BackendEngine>) -> i32 {
     };
     println!("Trapped Fault Category: {:?}", fault.category);
     if let Some(file) = &fault.target_file {
-        println!("Fault Location: {}:{}:{}", file.display(), fault.line_number.unwrap_or(0), fault.column_number.unwrap_or(0));
+        println!(
+            "Fault Location: {}:{}:{}",
+            file.display(),
+            fault.line_number.unwrap_or(0),
+            fault.column_number.unwrap_or(0)
+        );
     }
     println!("\nGenerating automated micro-agent healing patch via on-device engine...\n");
 

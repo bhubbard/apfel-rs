@@ -419,14 +419,17 @@ mod tests {
 
     #[test]
     fn test_parse_command_line_simple() {
-        let (prog, args) = parse_command_line("npx -y @modelcontextprotocol/server-sqlite").unwrap();
+        let (prog, args) =
+            parse_command_line("npx -y @modelcontextprotocol/server-sqlite").unwrap();
         assert_eq!(prog, "npx");
         assert_eq!(args, vec!["-y", "@modelcontextprotocol/server-sqlite"]);
     }
 
     #[test]
     fn test_parse_command_line_with_quotes() {
-        let (prog, args) = parse_command_line("\"/Users/bhubbard/PROJECTS/CALL JACOB/server\" --port 3000").unwrap();
+        let (prog, args) =
+            parse_command_line("\"/Users/bhubbard/PROJECTS/CALL JACOB/server\" --port 3000")
+                .unwrap();
         assert_eq!(prog, "/Users/bhubbard/PROJECTS/CALL JACOB/server");
         assert_eq!(args, vec!["--port", "3000"]);
     }

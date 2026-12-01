@@ -9,12 +9,12 @@
 //   cargo run --release --example bench_compare -- --compare baseline.json --max-regression 5.0
 // ============================================================================
 
+use colored::Colorize;
+use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::path::PathBuf;
 use std::process::Command;
 use std::time::Instant;
-use colored::Colorize;
-use serde::{Deserialize, Serialize};
 
 #[derive(Serialize, Deserialize, Debug, Clone)]
 pub struct MetricEntry {
@@ -52,9 +52,10 @@ fn run_token_counting_benchmarks() -> Vec<MetricEntry> {
 
     let counter = TokenCounter::new();
     let short_text = "The quick brown fox jumps over the lazy dog.";
-    let long_corpus = "Apple Intelligence on-device FoundationModels with safe Swift and Rust concurrency. \
+    let long_corpus =
+        "Apple Intelligence on-device FoundationModels with safe Swift and Rust concurrency. \
                        High-performance LLM runtime and IPC zero-copy mechanisms. "
-        .repeat(100);
+            .repeat(100);
 
     // 1. Short Token Counting
     let iterations = 50_000;
@@ -178,7 +179,10 @@ fn run_apfs_sandbox_benchmark() -> Vec<MetricEntry> {
     let temp_dir = tempfile::tempdir().expect("tempdir");
     let ws = temp_dir.path();
     for i in 0..15 {
-        let _ = std::fs::write(ws.join(format!("module_{}.rs", i)), "pub fn run() { println!(\"ok\"); }");
+        let _ = std::fs::write(
+            ws.join(format!("module_{}.rs", i)),
+            "pub fn run() { println!(\"ok\"); }",
+        );
     }
 
     let iterations = 100;
@@ -258,8 +262,12 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
                 println!("Usage: cargo run --release --example bench_compare -- [options]");
                 println!();
                 println!("Options:");
-                println!("  --save <path>             Save benchmark results as baseline JSON file");
-                println!("  --compare <path>          Compare current performance against baseline JSON");
+                println!(
+                    "  --save <path>             Save benchmark results as baseline JSON file"
+                );
+                println!(
+                    "  --compare <path>          Compare current performance against baseline JSON"
+                );
                 println!("  --max-regression <pct>    Maximum allowed regression percentage (default: 10.0)");
                 println!("  --help, -h                Show this help message");
                 return Ok(());
@@ -269,9 +277,24 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         i += 1;
     }
 
-    println!("{}", "=======================================================".cyan().bold());
-    println!("{}", "   APFEL-RS REGRESSION & PERFORMANCE COMPARISON SUITE   ".cyan().bold());
-    println!("{}", "=======================================================".cyan().bold());
+    println!(
+        "{}",
+        "======================================================="
+            .cyan()
+            .bold()
+    );
+    println!(
+        "{}",
+        "   APFEL-RS REGRESSION & PERFORMANCE COMPARISON SUITE   "
+            .cyan()
+            .bold()
+    );
+    println!(
+        "{}",
+        "======================================================="
+            .cyan()
+            .bold()
+    );
 
     print!("Running benchmarks... ");
     let mut metrics = Vec::new();
@@ -293,13 +316,21 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     if let Some(ref path) = save_path {
         let json = serde_json::to_string_pretty(&report)?;
         std::fs::write(path, json)?;
-        println!("\n{} Saved baseline benchmark report to: {}", "✓".green().bold(), path.display().to_string().yellow());
+        println!(
+            "\n{} Saved baseline benchmark report to: {}",
+            "✓".green().bold(),
+            path.display().to_string().yellow()
+        );
         return Ok(());
     }
 
     if let Some(ref path) = compare_path {
         if !path.exists() {
-            eprintln!("{}: Baseline file '{}' not found", "Error".red().bold(), path.display());
+            eprintln!(
+                "{}: Baseline file '{}' not found",
+                "Error".red().bold(),
+                path.display()
+            );
             std::process::exit(1);
         }
         let content = std::fs::read_to_string(path)?;
@@ -311,7 +342,14 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             .map(|m| (m.name, m.value))
             .collect();
 
-        println!("\nComparing against baseline from {} (git: {}):", baseline.timestamp.yellow(), baseline.git_commit.unwrap_or_else(|| "unknown".into()).cyan());
+        println!(
+            "\nComparing against baseline from {} (git: {}):",
+            baseline.timestamp.yellow(),
+            baseline
+                .git_commit
+                .unwrap_or_else(|| "unknown".into())
+                .cyan()
+        );
         println!("{:-<100}", "");
         println!(
             "{:<36} | {:>14} | {:>14} | {:>12} | {:<12}",
@@ -341,15 +379,9 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
                         "REGRESSION".red().bold(),
                     )
                 } else if delta_pct < 0.0 {
-                    (
-                        format!("{:>6.2}%", delta_pct).yellow(),
-                        "SLOWER".yellow(),
-                    )
+                    (format!("{:>6.2}%", delta_pct).yellow(), "SLOWER".yellow())
                 } else {
-                    (
-                        format!("+{:>5.2}%", delta_pct).normal(),
-                        "PARITY".normal(),
-                    )
+                    (format!("+{:>5.2}%", delta_pct).normal(), "PARITY".normal())
                 };
 
                 println!(
@@ -359,25 +391,50 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             } else {
                 println!(
                     "{:<36} | {:>14} | {:>11.1} {} | {:>12} | {:<12}",
-                    m.name, "NEW", m.value, m.unit, "N/A", "NEW".cyan()
+                    m.name,
+                    "NEW",
+                    m.value,
+                    m.unit,
+                    "N/A",
+                    "NEW".cyan()
                 );
             }
         }
         println!("{:-<100}", "");
 
         if has_regression {
-            eprintln!("\n{}: One or more benchmarks regressed beyond the {:.1}% threshold!", "FAILED".red().bold(), max_regression_pct);
+            eprintln!(
+                "\n{}: One or more benchmarks regressed beyond the {:.1}% threshold!",
+                "FAILED".red().bold(),
+                max_regression_pct
+            );
             std::process::exit(1);
         } else {
-            println!("\n{}: All performance metrics are within threshold (≤{:.1}% regression)!", "SUCCESS".green().bold(), max_regression_pct);
+            println!(
+                "\n{}: All performance metrics are within threshold (≤{:.1}% regression)!",
+                "SUCCESS".green().bold(),
+                max_regression_pct
+            );
         }
     } else {
-        println!("\nCurrent Benchmark Results (Commit: {}):", report.git_commit.unwrap_or_else(|| "working tree".into()).cyan());
+        println!(
+            "\nCurrent Benchmark Results (Commit: {}):",
+            report
+                .git_commit
+                .unwrap_or_else(|| "working tree".into())
+                .cyan()
+        );
         println!("{:-<80}", "");
-        println!("{:<36} | {:>18} | {:<20}", "Benchmark Metric", "Performance", "Category");
+        println!(
+            "{:<36} | {:>18} | {:<20}",
+            "Benchmark Metric", "Performance", "Category"
+        );
         println!("{:-<80}", "");
         for m in &metrics {
-            println!("{:<36} | {:>12.1} {:<5} | {:<20}", m.name, m.value, m.unit, m.category);
+            println!(
+                "{:<36} | {:>12.1} {:<5} | {:<20}",
+                m.name, m.value, m.unit, m.category
+            );
         }
         println!("{:-<80}", "");
         println!("\n{}", "Tips:".yellow().bold());

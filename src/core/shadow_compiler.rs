@@ -4,6 +4,8 @@
 // on-device micro-agent repairs while the build process is still running.
 // ============================================================================
 
+use crate::backend::engine::{BackendEngine, GenerateRequest};
+use crate::core::fault_trap::TrappedFault;
 use std::path::PathBuf;
 use std::process::Stdio;
 use std::sync::Arc;
@@ -11,8 +13,6 @@ use tokio::io::{AsyncBufReadExt, BufReader};
 use tokio::process::Command;
 use tokio::sync::Mutex;
 use tracing::{debug, info};
-use crate::backend::engine::{BackendEngine, GenerateRequest};
-use crate::core::fault_trap::TrappedFault;
 
 /// Candidate patch generated speculatively during ongoing compilation.
 #[derive(Debug, Clone)]
@@ -48,7 +48,8 @@ impl ShadowCompiler {
         command_line: &str,
         cwd: Option<PathBuf>,
     ) -> Result<i32, std::io::Error> {
-        self.execute_and_shadow_with_engine(command_line, cwd, None).await
+        self.execute_and_shadow_with_engine(command_line, cwd, None)
+            .await
     }
 
     /// Spawns the compiler command, streams stdout and stderr incrementally (preventing pipe deadlocks),
@@ -98,27 +99,33 @@ impl ShadowCompiler {
                 || line.starts_with("error TS")
                 || line.starts_with("warning:");
 
-            if is_trigger && (stderr_buffer.contains("error[E") || stderr_buffer.contains("error TS")) {
+            if is_trigger
+                && (stderr_buffer.contains("error[E") || stderr_buffer.contains("error TS"))
+            {
                 Self::process_diagnostic_chunk(
                     &stderr_buffer,
                     &start_time,
                     &faults_ref,
                     &fixes_ref,
                     &engine,
-                ).await;
+                )
+                .await;
                 stderr_buffer.clear();
             }
         }
 
         // Process any remaining diagnostic before EOF
-        if !stderr_buffer.trim().is_empty() && (stderr_buffer.contains("error[E") || stderr_buffer.contains("error TS")) {
+        if !stderr_buffer.trim().is_empty()
+            && (stderr_buffer.contains("error[E") || stderr_buffer.contains("error TS"))
+        {
             Self::process_diagnostic_chunk(
                 &stderr_buffer,
                 &start_time,
                 &faults_ref,
                 &fixes_ref,
                 &engine,
-            ).await;
+            )
+            .await;
             stderr_buffer.clear();
         }
 

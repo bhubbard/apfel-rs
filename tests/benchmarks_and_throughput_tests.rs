@@ -122,11 +122,18 @@ fn benchmark_context_compaction_throughput() {
     println!("  • Iterations:           {} compactions", iterations);
     println!("  • Total Elapsed:        {:.2?}", elapsed);
     println!("  • Latency/compaction:   {:.2} µs", us_per_compaction);
-    println!("  • Throughput:           {:.0} compactions/sec", compactions_per_sec);
+    println!(
+        "  • Throughput:           {:.0} compactions/sec",
+        compactions_per_sec
+    );
     println!("  • Total bytes:          {}", total_compacted_len);
     println!("=======================================================\n");
 
-    assert!(compactions_per_sec > 500.0, "Compaction throughput too low: {:.0}", compactions_per_sec);
+    assert!(
+        compactions_per_sec > 500.0,
+        "Compaction throughput too low: {:.0}",
+        compactions_per_sec
+    );
 }
 
 #[test]
@@ -135,9 +142,15 @@ fn benchmark_stop_sequence_matcher_streaming_throughput() {
 
     let stops = ["\nObservation:", "### End", "<|im_end|>"];
     let tokens = [
-        "Thinking about ", "the algorithm ", "and structure.\n",
-        "Step 1: Parse ", "input data.\n", "Step 2: Transform.\n",
-        "Step 3: Emit ", "results.\nObservation: ", "Done."
+        "Thinking about ",
+        "the algorithm ",
+        "and structure.\n",
+        "Step 1: Parse ",
+        "input data.\n",
+        "Step 2: Transform.\n",
+        "Step 3: Emit ",
+        "results.\nObservation: ",
+        "Done.",
     ];
 
     let iterations = 50_000;
@@ -167,12 +180,19 @@ fn benchmark_stop_sequence_matcher_streaming_throughput() {
     println!("  • Iterations:           {} token streams", iterations);
     println!("  • Total Elapsed:        {:.2?}", elapsed);
     println!("  • Latency per stream:   {:.2} ns", ns_per_stream);
-    println!("  • Throughput:           {:.0} streams/sec", streams_per_sec);
+    println!(
+        "  • Throughput:           {:.0} streams/sec",
+        streams_per_sec
+    );
     println!("  • Stops detected:       {}", stopped_count);
     println!("=======================================================\n");
 
     assert_eq!(stopped_count, iterations);
-    assert!(streams_per_sec > 50_000.0, "Stop matcher throughput too low: {:.0}", streams_per_sec);
+    assert!(
+        streams_per_sec > 50_000.0,
+        "Stop matcher throughput too low: {:.0}",
+        streams_per_sec
+    );
 }
 
 #[test]
@@ -203,11 +223,18 @@ fn benchmark_shm_buffer_roundtrip_throughput() {
     println!("  • Iterations:           {} roundtrips", iterations);
     println!("  • Total Elapsed:        {:.2?}", elapsed);
     println!("  • Latency/roundtrip:    {:.2} ns", ns_per_roundtrip);
-    println!("  • Roundtrip Throughput: {:.0} ops/sec", roundtrips_per_sec);
+    println!(
+        "  • Roundtrip Throughput: {:.0} ops/sec",
+        roundtrips_per_sec
+    );
     println!("  • Total bytes read:     {}", total_bytes_read);
     println!("=======================================================\n");
 
-    assert!(roundtrips_per_sec > 10_000.0, "SHM roundtrip throughput too low: {:.0}", roundtrips_per_sec);
+    assert!(
+        roundtrips_per_sec > 10_000.0,
+        "SHM roundtrip throughput too low: {:.0}",
+        roundtrips_per_sec
+    );
 }
 
 #[test]
@@ -217,7 +244,11 @@ fn benchmark_apfs_cow_sandbox_throughput() {
     let temp_dir = tempfile::tempdir().expect("Failed to create tempdir");
     let ws = temp_dir.path();
     for i in 0..10 {
-        std::fs::write(ws.join(format!("file_{}.txt", i)), "Pragmatic performance verification").unwrap();
+        std::fs::write(
+            ws.join(format!("file_{}.txt", i)),
+            "Pragmatic performance verification",
+        )
+        .unwrap();
     }
 
     let iterations = 50;
@@ -236,11 +267,18 @@ fn benchmark_apfs_cow_sandbox_throughput() {
     println!("\n=======================================================");
     println!("       APFEL-RS APFS SANDBOX BENCHMARK REPORT          ");
     println!("=======================================================");
-    println!("  • Iterations:           {} begin + rollback cycles", iterations);
+    println!(
+        "  • Iterations:           {} begin + rollback cycles",
+        iterations
+    );
     println!("  • Total Elapsed:        {:.2?}", elapsed);
     println!("  • Latency per cycle:    {:.2} ms", ms_per_cycle);
     println!("  • Throughput:           {:.1} cycles/sec", cycles_per_sec);
     println!("=======================================================\n");
 
-    assert!(cycles_per_sec > 5.0, "APFS sandbox throughput too low: {:.1}", cycles_per_sec);
+    assert!(
+        cycles_per_sec > 5.0,
+        "APFS sandbox throughput too low: {:.1}",
+        cycles_per_sec
+    );
 }

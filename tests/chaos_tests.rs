@@ -3,13 +3,13 @@
 // Stress tests subsystems under adversarial conditions, corrupt inputs, and races.
 // ============================================================================
 
-use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, Ordering};
 use apfel::core::apfs::ApfsSandbox;
 use apfel::core::fault_trap::TrappedFault;
 use apfel::core::shm::ShmBuffer;
 use apfel::core::stop_matcher::{StopMatchResult, StopSequenceMatcher};
 use apfel::mcp::parse_command_line;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Arc;
 
 // ============================================================================
 // 1. POSIX SHM IPC Chaos Tests
@@ -22,7 +22,8 @@ fn test_chaos_shm_malformed_headers_and_length_spoofing() {
     let shm = ShmBuffer::create(&shm_name, capacity).expect("create shm");
 
     // Write a valid payload first
-    shm.write_payload(b"initial healthy payload").expect("write payload");
+    shm.write_payload(b"initial healthy payload")
+        .expect("write payload");
     assert_eq!(shm.read_payload(), b"initial healthy payload");
 
     // Corrupt the header memory directly via raw pointer
@@ -67,7 +68,12 @@ fn test_chaos_shm_concurrent_multithreaded_clobber() {
         handles.push(std::thread::spawn(move || {
             let mut iter = 0;
             while !stop_clone.load(Ordering::Relaxed) && iter < 1000 {
-                let msg = format!("Thread {} iter {} data payload: {}", t_idx, iter, "x".repeat(t_idx * 50));
+                let msg = format!(
+                    "Thread {} iter {} data payload: {}",
+                    t_idx,
+                    iter,
+                    "x".repeat(t_idx * 50)
+                );
                 let _ = shm_clone.write_payload(msg.as_bytes());
                 iter += 1;
             }
@@ -156,7 +162,11 @@ fn test_chaos_apfs_sandbox_symlink_cycles_and_dangling() {
     assert!(!ws.join("new_chaos.txt").exists());
     assert!(link_b.symlink_metadata().unwrap().file_type().is_symlink());
     assert!(link_c.symlink_metadata().unwrap().file_type().is_symlink());
-    assert!(dangling.symlink_metadata().unwrap().file_type().is_symlink());
+    assert!(dangling
+        .symlink_metadata()
+        .unwrap()
+        .file_type()
+        .is_symlink());
 }
 
 #[test]
@@ -169,13 +179,21 @@ fn test_chaos_apfs_sandbox_deeply_nested_hierarchy_and_special_chars() {
     for i in 0..25 {
         current = current.join(format!("dir_level_{}_🚀", i));
         std::fs::create_dir_all(&current).unwrap();
-        std::fs::write(current.join("file with spaces and 'quotes'.txt"), format!("depth {}", i)).unwrap();
+        std::fs::write(
+            current.join("file with spaces and 'quotes'.txt"),
+            format!("depth {}", i),
+        )
+        .unwrap();
     }
 
     {
         let mut sandbox = ApfsSandbox::begin(ws).expect("sandbox begin");
         // Corrupt files throughout tree
-        std::fs::write(current.join("file with spaces and 'quotes'.txt"), "corrupted at bottom").unwrap();
+        std::fs::write(
+            current.join("file with spaces and 'quotes'.txt"),
+            "corrupted at bottom",
+        )
+        .unwrap();
         std::fs::write(ws.join("root_intruder.txt"), "intruder").unwrap();
 
         sandbox.rollback().expect("rollback deeply nested");
@@ -203,7 +221,10 @@ fn test_chaos_apfs_sandbox_uncommitted_drop_raii_rollback() {
     }
 
     // RAII Drop must automatically revert modifications and prune newly spawned files
-    assert_eq!(std::fs::read_to_string(&original_file).unwrap(), "pub fn safe() -> bool { true }");
+    assert_eq!(
+        std::fs::read_to_string(&original_file).unwrap(),
+        "pub fn safe() -> bool { true }"
+    );
     assert!(!ws.join("spawned_chaos.txt").exists());
 }
 
@@ -229,7 +250,10 @@ fn test_chaos_stop_matcher_split_multibyte_utf8_stream() {
         let chunk = ch.to_string();
         match matcher.feed(&chunk) {
             StopMatchResult::Emit(s) => emitted.push_str(&s),
-            StopMatchResult::Matched { emitted: e, matched_seq } => {
+            StopMatchResult::Matched {
+                emitted: e,
+                matched_seq,
+            } => {
                 emitted.push_str(&e);
                 assert_eq!(matched_seq, "\nObservation:");
                 matched = true;
@@ -239,7 +263,10 @@ fn test_chaos_stop_matcher_split_multibyte_utf8_stream() {
         }
     }
 
-    assert!(matched, "Stop sequence must be detected even on single-char feeds");
+    assert!(
+        matched,
+        "Stop sequence must be detected even on single-char feeds"
+    );
     assert_eq!(emitted, "Hello 🚀 world! ");
 }
 
@@ -250,11 +277,16 @@ fn test_chaos_stop_matcher_repeated_false_alarm_prefixes() {
 
     // Feed repeated prefixes that almost match but divert at the last character
     let chunks = [
-        "\nObserv", "able facts are important.\n",
-        "\nObserv", "ing behavior in nature.\n",
-        "\nObserva", "tion is not the same as deduction.\n",
-        "\nObservation", "al studies only.\n",
-        "\nObservation:", " Actual real stop!"
+        "\nObserv",
+        "able facts are important.\n",
+        "\nObserv",
+        "ing behavior in nature.\n",
+        "\nObserva",
+        "tion is not the same as deduction.\n",
+        "\nObservation",
+        "al studies only.\n",
+        "\nObservation:",
+        " Actual real stop!",
     ];
 
     let mut emitted = String::new();
@@ -263,7 +295,10 @@ fn test_chaos_stop_matcher_repeated_false_alarm_prefixes() {
     for chunk in chunks {
         match matcher.feed(chunk) {
             StopMatchResult::Emit(s) => emitted.push_str(&s),
-            StopMatchResult::Matched { emitted: e, matched_seq } => {
+            StopMatchResult::Matched {
+                emitted: e,
+                matched_seq,
+            } => {
                 emitted.push_str(&e);
                 assert_eq!(matched_seq, "\nObservation:");
                 matched = true;
@@ -338,12 +373,19 @@ fn test_chaos_mcp_command_parsing_adversarial_strings() {
     assert_eq!(args, vec!["unmatched double"]);
 
     // Mixed quotes with internal spaces
-    let (prog, args) = parse_command_line("\"/Users/test user/bin/server\" --arg1 'val with spaces' --arg2 \"val with 'quotes'\"").expect("mixed");
+    let (prog, args) = parse_command_line(
+        "\"/Users/test user/bin/server\" --arg1 'val with spaces' --arg2 \"val with 'quotes'\"",
+    )
+    .expect("mixed");
     assert_eq!(prog, "/Users/test user/bin/server");
-    assert_eq!(args, vec!["--arg1", "val with spaces", "--arg2", "val with 'quotes'"]);
+    assert_eq!(
+        args,
+        vec!["--arg1", "val with spaces", "--arg2", "val with 'quotes'"]
+    );
 
     // Multiple consecutive spaces and tabs
-    let (prog, args) = parse_command_line("   cmd    \t   --flag1   \t\t   --flag2    ").expect("spaces");
+    let (prog, args) =
+        parse_command_line("   cmd    \t   --flag1   \t\t   --flag2    ").expect("spaces");
     assert_eq!(prog, "cmd");
     assert_eq!(args, vec!["--flag1", "--flag2"]);
 

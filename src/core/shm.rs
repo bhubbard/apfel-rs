@@ -58,10 +58,7 @@ unsafe impl Sync for ShmBuffer {}
 impl ShmBuffer {
     /// Sanitizes and bounds the shared memory segment name for POSIX/macOS compatibility.
     pub fn sanitize_name(name: &str) -> String {
-        let clean: String = name
-            .chars()
-            .filter(|&c| c != '\0' && c != '/')
-            .collect();
+        let clean: String = name.chars().filter(|&c| c != '\0' && c != '/').collect();
         let effective = if clean.is_empty() {
             "apfel_ipc"
         } else {
@@ -85,7 +82,12 @@ impl ShmBuffer {
     pub fn create(name: &str, payload_capacity: usize) -> Result<Self, ShmError> {
         let safe_name = Self::sanitize_name(name);
         let total_size = std::mem::size_of::<ShmHeader>() + payload_capacity;
-        let c_name = CString::new(safe_name.as_str()).map_err(|e| ShmError::OpenFailed(safe_name.clone(), std::io::Error::new(std::io::ErrorKind::InvalidInput, e)))?;
+        let c_name = CString::new(safe_name.as_str()).map_err(|e| {
+            ShmError::OpenFailed(
+                safe_name.clone(),
+                std::io::Error::new(std::io::ErrorKind::InvalidInput, e),
+            )
+        })?;
 
         let fd = unsafe {
             libc::shm_open(
@@ -95,12 +97,18 @@ impl ShmBuffer {
             )
         };
         if fd < 0 {
-            return Err(ShmError::OpenFailed(safe_name, std::io::Error::last_os_error()));
+            return Err(ShmError::OpenFailed(
+                safe_name,
+                std::io::Error::last_os_error(),
+            ));
         }
 
         if unsafe { libc::ftruncate(fd, total_size as libc::off_t) } != 0 {
             unsafe { libc::close(fd) };
-            return Err(ShmError::TruncateFailed(total_size, std::io::Error::last_os_error()));
+            return Err(ShmError::TruncateFailed(
+                total_size,
+                std::io::Error::last_os_error(),
+            ));
         }
 
         let map_ptr = unsafe {
@@ -144,18 +152,29 @@ impl ShmBuffer {
     /// Attaches to an existing shared memory segment.
     pub fn open(name: &str) -> Result<Self, ShmError> {
         let safe_name = Self::sanitize_name(name);
-        let c_name = CString::new(safe_name.as_str()).map_err(|e| ShmError::OpenFailed(safe_name.clone(), std::io::Error::new(std::io::ErrorKind::InvalidInput, e)))?;
+        let c_name = CString::new(safe_name.as_str()).map_err(|e| {
+            ShmError::OpenFailed(
+                safe_name.clone(),
+                std::io::Error::new(std::io::ErrorKind::InvalidInput, e),
+            )
+        })?;
 
         let fd = unsafe { libc::shm_open(c_name.as_ptr(), libc::O_RDWR, 0) };
         if fd < 0 {
-            return Err(ShmError::OpenFailed(safe_name, std::io::Error::last_os_error()));
+            return Err(ShmError::OpenFailed(
+                safe_name,
+                std::io::Error::last_os_error(),
+            ));
         }
 
         // Determine size via fstat
         let mut stat: libc::stat = unsafe { std::mem::zeroed() };
         if unsafe { libc::fstat(fd, &mut stat) } != 0 {
             unsafe { libc::close(fd) };
-            return Err(ShmError::OpenFailed(safe_name, std::io::Error::last_os_error()));
+            return Err(ShmError::OpenFailed(
+                safe_name,
+                std::io::Error::last_os_error(),
+            ));
         }
         let total_size = stat.st_size as usize;
 
@@ -206,7 +225,9 @@ impl ShmBuffer {
             ptr::copy_nonoverlapping(data.as_ptr(), payload_dest, data.len());
         }
 
-        header.payload_size.store(data.len() as u32, Ordering::Release);
+        header
+            .payload_size
+            .store(data.len() as u32, Ordering::Release);
         let seq = header.sequence.fetch_add(1, Ordering::AcqRel) + 1;
         Ok(seq)
     }
@@ -287,10 +308,16 @@ mod tests {
 
     #[test]
     fn test_shm_read_payload_bounds_check() {
-        let shm_name = format!("/apfel_b_{}", &uuid::Uuid::new_v4().simple().to_string()[..8]);
+        let shm_name = format!(
+            "/apfel_b_{}",
+            &uuid::Uuid::new_v4().simple().to_string()[..8]
+        );
         let buffer = ShmBuffer::create(&shm_name, 256).unwrap();
         // Artificially corrupt payload_size to exceed capacity
-        buffer.header().payload_size.store(999999, Ordering::Release);
+        buffer
+            .header()
+            .payload_size
+            .store(999999, Ordering::Release);
         let payload = buffer.read_payload();
         // Must clamp to capacity (256), avoiding OOB memory read UB
         assert_eq!(payload.len(), 256);
