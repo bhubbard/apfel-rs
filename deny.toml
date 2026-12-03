@@ -1,6 +1,10 @@
 [advisories]
 unmaintained = "all"
 unsound = "all"
+ignore = [
+    # chrono is pulled in transitively and marked unmaintained (no direct replacement available upstream)
+    "RUSTSEC-2026-0543",
+]
 
 [licenses]
 allow = [
