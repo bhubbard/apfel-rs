@@ -7,7 +7,7 @@ authors = ["Brandon Hubbard", "apfel-rs contributors"]
 license = "MIT"
 description = "High-performance Rust fork of apfel: Apple Intelligence and FoundationModels from the command line and OpenAI-compatible server"
 repository = "https://github.com/bhubbard/apfel-rs"
-documentation = "https://code.brandonhubbard.com/apfel-rs/"
+documentation = "https://docs.hubbardlabs.com/apfel-rs/"
 keywords = ["apple-intelligence", "foundation-models", "llm", "openai", "mcp"]
 categories = ["command-line-utilities", "web-programming::http-server"]
 
