@@ -223,7 +223,22 @@ impl ToolOutputTruncator {
             return (text.to_string(), false);
         }
 
+        if budget_tokens == 0 {
+            return (String::new(), true);
+        }
+
         let tokens_per_char = (token_count as f64) / (char_count as f64);
+        if budget_tokens <= Self::MARKER_RESERVE_TOKENS {
+            let allowed_chars = if tokens_per_char > 0.0 {
+                ((budget_tokens as f64) / tokens_per_char).floor() as usize
+            } else {
+                0
+            }
+            .min(char_count);
+            let prefix: String = text.chars().take(allowed_chars).collect();
+            return (prefix, true);
+        }
+
         let content_budget = budget_tokens.saturating_sub(Self::MARKER_RESERVE_TOKENS);
         let allowed_chars = if tokens_per_char > 0.0 {
             ((content_budget as f64) / tokens_per_char) as usize
@@ -294,5 +309,24 @@ impl StreamingToolCallGate {
         }
 
         false
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_truncator_tiny_budget_skips_marker() {
+        let text = "abcdefghijklmnopqrstuvwxyz0123456789";
+        let (out, truncated) = ToolOutputTruncator::truncate(text, 10, 8);
+        assert!(truncated);
+        assert!(!out.contains("tokens shown"));
+        assert!(!out.is_empty());
+        assert!(out.len() < text.len());
+
+        let (empty, truncated_zero) = ToolOutputTruncator::truncate(text, 10, 0);
+        assert!(truncated_zero);
+        assert!(empty.is_empty());
     }
 }

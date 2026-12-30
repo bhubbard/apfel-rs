@@ -68,19 +68,7 @@ impl SessionManager {
         seed: Option<u64>,
         use_case: Option<String>,
     ) -> Result<SessionResult, ApfelError> {
-        let budget = self
-            .engine
-            .context_size()
-            .saturating_sub(config.output_reserve);
-
-        let trimmed_messages = ContextManager::trim_messages(messages, budget, config, |t| {
-            self.engine.count_tokens(t)
-        })
-        .ok_or_else(|| {
-            ApfelError::ContextOverflow("Messages exceed context budget after trimming".to_string())
-        })?;
-
-        // Combine explicit tools with MCP tools
+        // Combine explicit tools with MCP tools first so their prompt overhead is budgeted
         let mut all_tools = Vec::new();
         if let Some(t) = tools {
             all_tools.extend_from_slice(t);
@@ -89,10 +77,35 @@ impl SessionManager {
             all_tools.extend(mcp.all_tools());
         }
 
+        let tool_instructions = if !all_tools.is_empty() {
+            Some(ToolCallHandler::build_output_format_instructions(
+                &all_tools,
+            ))
+        } else {
+            None
+        };
+        let tool_overhead = tool_instructions
+            .as_deref()
+            .map_or(0, |s| self.engine.count_tokens(s));
+
+        let context_size = self.engine.context_size();
+        let budget = context_size
+            .saturating_sub(config.output_reserve)
+            .saturating_sub(tool_overhead);
+
+        let trimmed_messages = ContextManager::trim_messages(messages, budget, config, |t| {
+            self.engine.count_tokens(t)
+        })
+        .ok_or_else(|| {
+            ApfelError::ContextOverflow(format!(
+                "Messages exceed available input budget ({} tokens after reserving {} for output)",
+                budget, config.output_reserve
+            ))
+        })?;
+
         // If tools are provided, add tool calling format to instructions
         let mut final_messages = trimmed_messages;
-        if !all_tools.is_empty() {
-            let tool_instructions = ToolCallHandler::build_output_format_instructions(&all_tools);
+        if let Some(tool_instructions) = tool_instructions {
             let has_sys = final_messages.iter().any(|m| m.role == "system");
             if !has_sys {
                 final_messages.insert(0, OpenAIMessage::system(tool_instructions));
